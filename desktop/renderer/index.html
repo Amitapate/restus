@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restus - Phishing Detection</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="navbar-content">
+                <div class="logo">
+                    <h1>🛡️ Restus</h1>
+                    <span class="subtitle">Phishing Detection</span>
+                </div>
+                <div class="navbar-actions" id="navbarActions">
+                    <button id="loginBtn" class="btn btn-secondary">Login</button>
+                    <button id="registerBtn" class="btn btn-primary">Register</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Login Modal -->
+            <div id="loginModal" class="modal hidden">
+                <div class="modal-content">
+                    <span class="close">&times;</span>
+                    <h2>Login</h2>
+                    <form id="loginForm">
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="loginEmail" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" id="loginPassword" required>
+                        </div>
+                        <div id="loginError" class="error-message hidden"></div>
+                        <button type="submit" class="btn btn-primary btn-block">Login</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Register Modal -->
+            <div id="registerModal" class="modal hidden">
+                <div class="modal-content">
+                    <span class="close">&times;</span>
+                    <h2>Register</h2>
+                    <form id="registerForm">
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="registerName">
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="registerEmail" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" id="registerPassword" required>
+                        </div>
+                        <div id="registerError" class="error-message hidden"></div>
+                        <button type="submit" class="btn btn-primary btn-block">Register</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Dashboard (shown when logged in) -->
+            <div id="dashboard" class="hidden">
+                <div class="welcome-section">
+                    <h2>Welcome, <span id="userEmail"></span>!</h2>
+                    <button id="logoutBtn" class="btn btn-secondary">Logout</button>
+                </div>
+
+                <!-- URL Analysis Section -->
+                <div class="analysis-section">
+                    <h2>Analyze URL for Phishing</h2>
+                    <div class="input-group">
+                        <input 
+                            type="url" 
+                            id="urlInput" 
+                            placeholder="Enter URL to analyze (e.g., https://example.com)"
+                            class="input-large"
+                        >
+                        <button id="analyzeBtn" class="btn btn-primary">Analyze</button>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="loadingState" class="loading hidden">
+                        <div class="spinner"></div>
+                        <p>Analyzing URL...</p>
+                    </div>
+
+                    <!-- Results -->
+                    <div id="results" class="results hidden">
+                        <div class="result-card">
+                            <div class="result-header">
+                                <h3>Analysis Results</h3>
+                            </div>
+                            
+                            <div class="result-metrics">
+                                <div class="metric-card" id="riskCard">
+                                    <div class="metric-label">Risk Level</div>
+                                    <div class="metric-value" id="riskValue">-</div>
+                                    <div class="metric-score" id="riskScore">-</div>
+                                </div>
+                                <div class="metric-card" id="classificationCard">
+                                    <div class="metric-label">Classification</div>
+                                    <div class="metric-value" id="classificationValue">-</div>
+                                    <div class="metric-detail" id="confidenceDetail">-</div>
+                                </div>
+                            </div>
+
+                            <div id="evasionAlert" class="alert alert-warning hidden">
+                                <strong>⚠️ Evasion Detected:</strong>
+                                <span id="evasionText"></span>
+                            </div>
+
+                            <div class="result-details">
+                                <div class="detail-section">
+                                    <h4>URL Details</h4>
+                                    <div class="detail-item">
+                                        <strong>URL:</strong>
+                                        <span id="resultUrl" class="mono"></span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <strong>Domain:</strong>
+                                        <span id="resultDomain"></span>
+                                    </div>
+                                </div>
+
+                                <div class="detail-section" id="explanationSection">
+                                    <h4>Explanation</h4>
+                                    <p id="explanationText"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Error State -->
+                    <div id="errorState" class="alert alert-error hidden">
+                        <span id="errorMessage"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Landing Page (shown when not logged in) -->
+            <div id="landingPage">
+                <div class="hero">
+                    <h1>🛡️ Restus Phishing Detection</h1>
+                    <p class="hero-subtitle">Advanced AI-powered URL analysis using BERT, RoBERTa, and evasion detection</p>
+                    <div class="features">
+                        <div class="feature-card">
+                            <div class="feature-icon">🤖</div>
+                            <h3>ML-Powered</h3>
+                            <p>BERT & RoBERTa text analysis</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">🔍</div>
+                            <h3>Evasion Detection</h3>
+                            <p>Detects homoglyphs, encoding manipulation</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">⚡</div>
+                            <h3>Real-time Analysis</h3>
+                            <p>Fast, accurate phishing detection</p>
+                        </div>
+                    </div>
+                    <button id="getStartedBtn" class="btn btn-primary btn-large">Get Started</button>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="renderer.js"></script>
+</body>
+</html>
+

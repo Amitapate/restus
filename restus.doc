@@ -1,0 +1,147 @@
+Restus Project Guide
+====================
+
+This document explains the Restus phishing-defense platform in plain language so new contributors can get productive quickly.
+
+1. What Restus Delivers
+   - Spots phishing across text, URLs, screenshots, and graph signals.
+   - Scores threats in real time with FastAPI + Redis caching.
+   - Learns from analyst feedback and scheduled retraining jobs.
+   - Explains why a URL was flagged using SHAP summaries and logs.
+   - Ships the experience through a React dashboard and an Electron desktop app.
+
+2. Core Building Blocks
+   - Backend (`backend/`): FastAPI app with authentication, Supabase access, and ML scoring logic.
+   - Frontend (`frontend/`): React + Vite single-page app that shows dashboards and submits scans.
+   - Desktop (`desktop/`): Electron wrapper around the frontend for native menus, offline support, and updates.
+   - ML Workspace (`ml/`, `models/`, `scripts/`, `mlruns/`): feature engineering, training pipelines, checkpoints, and MLflow experiment logs.
+
+3. Tech Stack Snapshot
+   - Languages: Python 3.11+, TypeScript/JavaScript, and SQL.
+   - Backend: FastAPI, Uvicorn, SQLAlchemy, Alembic, Supabase client, Redis.
+   - Frontend: React 18, React Router, React Query, Axios, Tailwind CSS, Vite toolchain.
+   - Desktop: Electron 27 with electron-builder.
+   - ML: PyTorch, HuggingFace Transformers, scikit-learn, pandas, numpy, datasets, schedule, kaggle.
+   - Tooling: pytest, pytest-asyncio, black, ruff, mypy, email-validator.
+
+4. Roles & Definitions
+
+   **Languages**
+
+   | Item | Role in Restus |
+   | --- | --- |
+   | Python 3.11+ | Powers FastAPI services, SQLAlchemy models, ML pipelines, and automation scripts. |
+   | TypeScript / JavaScript | Drives the React dashboard, Vite tooling, and Electron shell for UI logic and API calls. |
+   | SQL | Defines Supabase/Postgres schemas, migrations, analytics queries, and audit logs. |
+
+   **Frameworks**
+
+   | Framework | What it does |
+   | --- | --- |
+   | FastAPI | Hosts `/api/v1` endpoints for URL analysis, analytics, feedback, and auth with async performance. |
+   | React + React Router | Builds the SPA dashboard and handles navigation between Home, Analysis, Dashboard, History, Login, and Register. |
+   | Electron | Wraps the web UI in a desktop container with native menus, notifications, and packaging. |
+
+    **Core Libraries & Services**
+
+   | Library / Service | What it does |
+   | --- | --- |
+   | SQLAlchemy + Alembic | Map Python models to Supabase/Postgres tables and run migrations from `supabase/migrations/`. |
+   | Supabase client & REST APIs | Provide auth, database access, storage, and analytics metrics. |
+   | Redis + SlowAPI | Enforce rate limits and cache short-lived inference results to keep latency low. |
+   | Axios + React Query | Handle HTTP requests from the frontend/desktop clients and keep UI data fresh. |
+   | Tailwind CSS + PostCSS + Autoprefixer | Supply utility-first styling and vendor prefixing for consistent UI. |
+
+   **Machine-Learning Models**
+
+   | Model | Purpose |
+   | --- | --- |
+   | `ealvaradob/bert-finetuned-phishing` | Default text classifier for URLs and phishing email content. |
+   | `cybersectony/phishing-email-detection-distilbert_v2.1` | Lightweight DistilBERT variant suited for CPU deployments. |
+   | `obaidtambo/url_classifier` | Focuses on raw URL patterns to complement text models. |
+   | ResNet-50 (planned) | Analyzes webpage screenshots to catch visual phishing indicators. |
+   | GraphSAGE (in progress) | Links domains, IPs, and entities to detect coordinated phishing campaigns. |
+
+   **ML Libraries**
+
+   | Library | What it does |
+   | --- | --- |
+   | PyTorch | Core deep-learning engine for training and serving BERT/ResNet models. |
+   | HuggingFace Transformers | Provides model zoo, tokenizers, and inference utilities for BERT/DistilBERT. |
+   | scikit-learn | Supplies train/test splits, metrics, and ensemble helpers. |
+   | pandas | Handles tabular data wrangling for datasets, logs, and SHAP outputs. |
+   | numpy | Performs numerical operations used across feature engineering and preprocessing. |
+   | HuggingFace datasets | Streams and caches large phishing datasets. |
+   | schedule | Triggers retraining or maintenance scripts on timers. |
+   | kaggle | Downloads public phishing datasets via CLI/API. |
+
+   **Tooling & Quality**
+
+   | Tool | Purpose |
+   | --- | --- |
+   | pytest / pytest-asyncio | Automate backend route, service, and async ML tests. |
+   | black / ruff / mypy | Enforce formatting, lint rules, and type safety before merge/deploy. |
+   | MLflow | Track experiments, metrics, and artifacts in `mlruns/` for model comparisons. |
+   | Custom scripts + CLI helpers | Run dataset refreshes, health checks, and training jobs under `scripts/`. |
+
+   **Other Supporting Pieces**
+
+   | Component | Role |
+   | --- | --- |
+   | Uvicorn / Gunicorn | ASGI servers for FastAPI in dev/prod. |
+   | Docker / Supabase CLI (optional) | Provide containerized deployments or local Supabase instances. |
+   | Supabase keys, JWT secrets, Redis URLs | Stored in `.env` locally and in cloud secret stores for production. |
+
+5. Data & Models at a Glance
+   - Default text classifier: `ealvaradob/bert-finetuned-phishing`.
+   - Alternatives: DistilBERT (`cybersectony/...`), URL classifier (`obaidtambo/...`), planned ResNet-50 vision model, and GraphSAGE graph detector.
+   - Datasets live in `data/` (local CSVs and Kaggle assets controlled by `kaggle.json`).
+   - Feature engineering modules sit in `ml/feature_engineering`, while pipelines (like `auto_train_pipeline.py`) automate training and evaluation.
+
+6. How Requests Flow
+   - Users send URLs or payloads from the React or Electron client.
+   - `backend/app/api/v1/urls.py` handles authentication, rate limiting, and passes work to `services/url_service.py`.
+   - `services/ml_service.py` loads the required model from `models/` and enriches inputs through `ml/feature_engineering`.
+   - Results and logs are stored through SQLAlchemy models that match the Supabase migrations in `supabase/migrations/`.
+   - `/analytics` and `/feedback` endpoints expose metrics and capture analyst corrections used for retraining.
+
+7. Configuration Basics
+   - Copy `env.template` to `.env` and fill in Supabase URL/key, Postgres URL, JWT settings, Redis URL, HuggingFace token (if needed), and Kaggle credentials.
+   - Never commit `.env`; production deploys should inject secrets via the hosting platform.
+
+8. Local Setup Checklist
+   - Backend
+     * `python -m venv .venv && source .venv/Scripts/activate` (PowerShell: `.\.venv\Scripts\Activate.ps1`).
+     * `pip install -r requirements.txt` (or `poetry install`).
+     * Apply migrations (`alembic upgrade head`) and run the API: `uvicorn backend.app.main:app --reload`.
+   - Frontend
+     * `cd frontend && npm install`.
+     * `npm run dev` and set `VITE_BACKEND_URL` for API calls.
+   - Desktop
+     * `cd desktop && npm install`.
+     * `npm start` to run locally, `npm run dist` to package (requires built frontend assets).
+   - ML & Scripts
+     * Use datasets in `data/`.
+     * Training/testing helpers: `scripts/train_bert_model.py`, `scripts/test_url_classifier.py`, `scripts/test_db_connection.py`, etc.
+
+9. Deployment Overview
+   - Backend: run FastAPI behind Uvicorn or Gunicorn, attach Redis, and point SQLAlchemy at Supabase Postgres.
+   - Frontend: `npm run build` produces static assets for CDN/Supabase hosting.
+   - Desktop: `npm run dist` generates installers via electron-builder.
+   - Scheduled jobs: use OS schedulers or cloud cron to execute scripts that retrain models or refresh datasets.
+   - Observability: MLflow runs under `mlruns/` plus `training_*.log` files provide experiment and pipeline history.
+
+10. Testing & Quality
+   - `pytest` + `pytest-asyncio` cover API routes and services.
+   - `ruff`, `black`, and `mypy` enforce linting, formatting, and typing (configured in `pyproject.toml`).
+   - Integration smoke tests hit Supabase, Redis, and model endpoints via scripts in `scripts/`.
+   - Frontend relies on Vite’s type checks and React Query devtools to catch data-flow errors early.
+
+11. Roadmap Highlights
+    - Finish screenshot pipeline with ResNet-50 and wire into `ml_service`.
+    - Promote GraphSAGE graph scoring into production with caching.
+    - Add CI/CD workflows that run lint, tests, and bundle builds.
+    - Release browser extensions and SOAR/webhook connectors that call existing APIs.
+    - Centralize metrics/logs (Grafana or Supabase Logflare) for better on-call visibility.
+
+Need more detail on any area? Check the referenced folders for deeper docs, configs, and code comments.
